@@ -12,7 +12,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true # Fetch Hugo themes (true OR recursive)
           fetch-depth: 0 # Fetch all history for .GitInfo and .Lastmod
@@ -22,6 +22,19 @@ jobs:
         with:
           hugo-version: "latest"
           extended: true
+
+      - name: Setup Dart Sass
+        # Hugo's css.Sass no longer bundles LibSass. It needs the native Dart
+        # Sass binary on PATH (the JS-only "sass" npm package cannot be used).
+        # See https://gohugo.io/functions/css/sass/
+        env:
+          DART_SASS_VERSION: "1.108.2"
+        run: |
+          curl -sSLo /tmp/dart-sass.tar.gz \
+            "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-x64.tar.gz"
+          sudo tar -xzf /tmp/dart-sass.tar.gz -C /opt
+          echo "/opt/dart-sass" >> "$GITHUB_PATH"
+          /opt/dart-sass/sass --version
 
       - name: Build
         run: hugo --minify
